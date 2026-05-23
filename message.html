@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>年号バトル！</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+        body{font-family:'Noto Sans JP',sans-serif;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:white;margin:0;padding:0;height:100vh;display:flex;align-items:center;justify-content:center;}
+        .container{max-width:820px;width:92%;background:rgba(255,255,255,0.1);backdrop-filter:blur(12px);border-radius:24px;padding:35px;box-shadow:0 25px 50px rgba(0,0,0,0.4);}
+        h1{text-align:center;font-size:2.6em;margin:0 0 25px;}
+        .score{font-size:1.6em;text-align:right;margin-bottom:15px;}
+        .question{font-size:1.9em;text-align:center;margin:35px 0;min-height:90px;}
+        input{width:100%;padding:18px;font-size:2.1em;text-align:center;border:none;border-radius:15px;background:white;color:#1e3a8a;}
+        .timer{font-size:2.4em;text-align:center;margin:20px 0;color:#fbbf24;}
+        button{background:#ef4444;color:white;border:none;padding:14px 36px;font-size:1.3em;border-radius:50px;cursor:pointer;margin:10px;}
+        .btn-start{background:#22c55e;padding:18px 50px;font-size:1.5em;}
+        .feedback{text-align:center;font-size:1.6em;margin:25px 0;min-height:60px;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚔️ 年号バトル！ ⚔️</h1>
+        
+        <div id="start">
+            <p style="text-align:center;font-size:1.4em;">歴史の年号を早く答えて<br>友達と得点を競おう！</p>
+            <div style="text-align:center;margin:40px 0;">
+                <button onclick="startGame()" class="btn-start">今すぐ開始</button>
+            </div>
+        </div>
+
+        <div id="game" style="display:none;">
+            <div class="score">スコア: <span id="score">0</span>点　問題: <span id="qnum">1</span>/10</div>
+            <div id="timer" class="timer">30</div>
+            <div id="question" class="question"></div>
+            <input type="number" id="answer" placeholder="西暦を入力（例: 1868）" onkeypress="if(event.key==='Enter')submitAnswer()">
+            <div style="text-align:center;"><button onclick="submitAnswer()">回答する</button></div>
+            <div id="feedback" class="feedback"></div>
+        </div>
+
+        <div id="result" style="display:none;text-align:center;">
+            <h2>ゲーム終了！</h2>
+            <div id="final" style="font-size:3.5em;margin:20px 0;"></div>
+            <p id="rank" style="font-size:1.5em;"></p>
+            <button onclick="location.reload()" style="margin-top:30px;">もう一度遊ぶ</button>
+        </div>
+    </div>
+
+    <script>
+        const q = [{q:"明治維新が起きた年は？",a:1868},{q:"黒船来航の年は？",a:1853},{q:"江戸幕府成立の年は？",a:1603},{q:"日清戦争開始年は？",a:1894},{q:"日露戦争開始年は？",a:1904},{q:"関東大震災の年は？",a:1923},{q:"太平洋戦争開始年は？",a:1941},{q:"原爆投下（広島）の年は？",a:1945},{q:"日本国憲法施行の年は？",a:1947},{q:"東京オリンピック（1964）の年は？",a:1964},{q:"バブル崩壊が始まった年は？",a:1991},{q:"東日本大震災の年は？",a:2011}];
+        let cur=0,score=0,timer,timeLeft,qList=[];
+        
+        function startGame(){
+            document.getElementById('start').style.display='none';
+            document.getElementById('game').style.display='block';
+            qList = q.sort(()=>Math.random()-0.5).slice(0,10);
+            cur=0;score=0;next();
+        }
+        
+        function next(){
+            if(cur>=qList.length) return end();
+            document.getElementById('question').innerHTML = `<strong>Q${cur+1}.</strong> ${qList[cur].q}`;
+            document.getElementById('answer').value='';
+            document.getElementById('feedback').innerHTML='';
+            document.getElementById('qnum').textContent=cur+1;
+            timeLeft=30; document.getElementById('timer').textContent=30;
+            if(timer)clearInterval(timer);
+            timer=setInterval(()=>{timeLeft--;document.getElementById('timer').textContent=timeLeft;
+                if(timeLeft<=10)document.getElementById('timer').style.color='#ef4444';
+                if(timeLeft<=0){clearInterval(timer);wrong();}
+            },1000);
+        }
+        
+        function submitAnswer(){
+            clearInterval(timer);
+            const ans = parseInt(document.getElementById('answer').value);
+            const correct = qList[cur].a;
+            const pts = (ans===correct) ? 500 + timeLeft*15 : 0;
+            if(ans===correct){
+                score+=pts;
+                document.getElementById('feedback').innerHTML=`✅ 正解！ +${pts}点`;
+                document.getElementById('feedback').style.color='#22c55e';
+            }else{
+                document.getElementById('feedback').innerHTML=`❌ 不正解… 正解は <b>${correct}</b>`;
+                document.getElementById('feedback').style.color='#ef4444';
+            }
+            document.getElementById('score').textContent=score;
+            setTimeout(()=>{cur++;next();},1600);
+        }
+        
+        function wrong(){
+            document.getElementById('feedback').innerHTML=`⏰ 時間切れ… 正解は <b>${qList[cur].a}</b>`;
+            document.getElementById('feedback').style.color='#ef4444';
+            setTimeout(()=>{cur++;next();},2000);
+        }
+        
+        function end(){
+            clearInterval(timer);
+            document.getElementById('game').style.display='none';
+            document.getElementById('result').style.display='block';
+            document.getElementById('final').textContent = score + "点";
+            document.getElementById('rank').textContent = score>=7000?"🏆 すごい！歴代上位！":score>=5000?"🎉 かなり強い！":"👍 もう少し頑張ろう！";
+        }
+    </script>
+</body>
+</html>
